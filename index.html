@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Schedule Widget — Shadows (Group 2)</title>
+  <style>
+    :root {
+      --bg-main: #0c0e12;
+      --bg-card: #141820;
+      --bg-soft: #1b202b;
+      --bg-elevated: #232937;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.22);
+      --text-primary: #f4f6f9;
+      --text-secondary: #9ba4b5;
+      --text-muted: #666f80;
+      --accent: #e7ecf3;
+      --accent-dim: rgba(231, 236, 243, 0.12);
+      --ok: #78c29a;
+      --warn: #e2b062;
+      --rest: #7e8799;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      color: var(--text-primary);
+      overflow: hidden;
+    }
+
+    .widget-shell {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(155deg, var(--bg-card) 0%, var(--bg-main) 100%);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 9px;
+      position: relative;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 22px;
+    }
+
+    .day-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      min-width: 0;
+    }
+
+    .day-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+      flex-shrink: 0;
+    }
+
+    .status-dot.break-mode {
+      background: var(--warn);
+    }
+
+    .status-dot.idle-mode {
+      background: var(--rest);
+    }
+
+    .right-pills {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .group-pill {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--accent-dim);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .clock-pill {
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .main-focus {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .lesson-block {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .state-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .lesson-title {
+      font-size: 22px;
+      line-height: 1.15;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lesson-meta {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .room-tag {
+      background: var(--accent-dim);
+      color: var(--accent);
+      padding: 1px 7px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 11.5px;
+    }
+
+    .countdown-box {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .countdown-value {
+      font-size: 19px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+      color: var(--text-primary);
+    }
+
+    .countdown-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .progress-wrap {
+      width: 100%;
+      height: 5px;
+      background: var(--bg-soft);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--text-primary);
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+
+    .upcoming-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .upcoming-item {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 7px 9px;
+      min-width: 0;
+    }
+
+    .upcoming-item.active-item {
+      border-color: var(--border-strong);
+      background: var(--bg-elevated);
+    }
+
+    .up-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 2px;
+    }
+
+    .up-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .up-room {
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .empty-state {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+  </style>
+</head>
+<body>
+  <div class="widget-shell" id="widgetRoot">
+    <div class="top-bar">
+      <div class="day-badge">
+        <span class="status-dot idle-mode" id="statusDot"></span>
+        <span class="day-text" id="dayLabel">Загрузка...</span>
+      </div>
+      <div class="right-pills">
+        <span class="group-pill">2 гр.</span>
+        <span class="clock-pill" id="clockLabel">--:--</span>
+      </div>
+    </div>
+
+    <div class="main-focus">
+      <div class="lesson-block">
+        <div class="state-label" id="stateLabel">Статус</div>
+        <div class="lesson-title" id="lessonTitle">Загрузка расписания</div>
+        <div class="lesson-meta" id="lessonMeta">
+          <span id="lessonTime">--:-- – --:--</span>
+          <span class="room-tag" id="roomTag" style="display:none;"></span>
+        </div>
+      </div>
+      <div class="countdown-box">
+        <div class="countdown-value" id="countdownValue">--</div>
+        <div class="countdown-sub" id="countdownSub">осталось</div>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="upcoming-strip" id="upcomingStrip"></div>
+  </div>
+
+  <script>
+    // Расписание по дням недели для 2-й группы по англ. яз. и труду
+    // 1 = Пн, 2 = Вт, 3 = Ср, 4 = Чт, 5 = Пт, 6 = Сб, 0 = Вс
+    const RAW_SCHEDULE = {
+      1: [ // Понедельник (уроки по 35 мин)
+        { num: 0, start: "08:00", end: "08:35", subject: "Разг о важн", room: "21" },
+        { num: 1, start: "08:50", end: "09:25", subject: "Физика", room: "37" },
+        { num: 2, start: "09:40", end: "10:15", subject: "Музыка", room: "28" },
+        { num: 3, start: "10:30", end: "11:05", subject: "Англ.яз", room: "24" },
+        { num: 4, start: "11:20", end: "11:55", subject: "История", room: "15" },
+        { num: 5, start: "12:00", end: "12:35", subject: "Матем", room: "21" },
+        { num: 6, start: "12:40", end: "13:15", subject: "Лит-ра", room: "19" }
+      ],
+      2: [ // Вторник (уроки по 40 мин)
+        { num: 1, start: "08:00", end: "08:40", subject: "География", room: "11" },
+        { num: 2, start: "08:55", end: "09:35", subject: "История", room: "15" },
+        { num: 3, start: "09:50", end: "10:30", subject: "Физ-ра", room: "" },
+        { num: 4, start: "10:45", end: "11:25", subject: "Русс.яз", room: "19" },
+        { num: 5, start: "11:35", end: "12:15", subject: "Матем", room: "21" },
+        { num: 6, start: "12:20", end: "13:00", subject: "Химия", room: "17" },
+        { num: 7, start: "13:05", end: "13:45", subject: "Биология", room: "16" }
+      ],
+      3: [ // Среда (уроки по 40 мин)
+        { num: 1, start: "08:00", end: "08:40", subject: "Труд", room: "32" },
+        { num: 2, start: "08:55", end: "09:35", subject: "Англ.яз", room: "29" },
+        { num: 3, start: "09:50", end: "10:30", subject: "Матем", room: "21" },
+        { num: 4, start: "10:45", end: "11:25", subject: "Физика", room: "37" },
+        { num: 5, start: "11:35", end: "12:15", subject: "Русс.яз", room: "19" },
+        { num: 6, start: "12:20", end: "13:00", subject: "Физ-ра", room: "" },
+        { num: 7, start: "13:05", end: "13:45", subject: "Химия", room: "17" }
+      ],
+      4: [ // Четверг (уроки по 35 мин)
+        { num: 0, start: "08:00", end: "08:35", subject: "Кл час", room: "21" },
+        { num: 1, start: "08:50", end: "09:25", subject: "Русс.яз", room: "19" },
+        { num: 2, start: "09:40", end: "10:15", subject: "Лит-ра", room: "19" },
+        { num: 3, start: "10:30", end: "11:05", subject: "Матем", room: "21" },
+        { num: 4, start: "11:20", end: "11:55", subject: "География", room: "11" },
+        { num: 5, start: "12:00", end: "12:35", subject: "Матем", room: "21" },
+        { num: 6, start: "12:40", end: "13:15", subject: "Англ.яз", room: "24" }
+      ],
+      5: [ // Пятница (уроки по 40 мин)
+        { num: 1, start: "08:00", end: "08:40", subject: "История", room: "15" },
+        { num: 2, start: "08:55", end: "09:35", subject: "ОБЗР", room: "36" },
+        { num: 3, start: "09:50", end: "10:30", subject: "Биология", room: "16" },
+        { num: 4, start: "10:45", end: "11:25", subject: "Матем", room: "21" },
+        { num: 5, start: "11:35", end: "12:15", subject: "ВнС", room: "21" },
+        { num: 6, start: "12:20", end: "13:00", subject: "Физ-ра", room: "" },
+        { num: 7, start: "13:05", end: "13:45", subject: "Информ", room: "37/42" }
+      ],
+      6: [], // Суббота
+      0: []  // Воскресенье
+    };
+
+    const DAY_NAMES_SHORT = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+    const DAY_NAMES_FULL = [
+      "Воскресенье",
+      "Понедельник",
+      "Вторник",
+      "Среда",
+      "Четверг",
+      "Пятница",
+      "Суббота"
+    ];
+
+    function timeToMinutes(hhmm) {
+      const [h, m] = hhmm.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function formatDurationMinutes(totalMins) {
+      const clamped = Math.max(0, Math.ceil(totalMins));
+      if (clamped >= 60) {
+        const h = Math.floor(clamped / 60);
+        const m = clamped % 60;
+        return `${h}ч ${m}м`;
+      }
+      return `${clamped} мин`;
+    }
+
+    function getNextSchoolDayLessons(fromDayIndex) {
+      for (let offset = 1; offset <= 7; offset++) {
+        const candidateDay = (fromDayIndex + offset) % 7;
+        const list = RAW_SCHEDULE[candidateDay] || [];
+        if (list.length > 0) {
+          return { dayIndex: candidateDay, lessons: list };
+        }
+      }
+      return { dayIndex: 1, lessons: RAW_SCHEDULE[1] || [] };
+    }
+
+    function renderUpcoming(items, activeIndex) {
+      const strip = document.getElementById("upcomingStrip");
+      strip.innerHTML = "";
+
+      const slice = items.slice(0, 3);
+      if (slice.length === 0) {
+        strip.innerHTML = `<div class="upcoming-item" style="grid-column: 1 / -1;">
+          <div class="empty-state">На сегодня больше уроков нет — свободное время.</div>
+        </div>`;
+        return;
+      }
+
+      slice.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "upcoming-item" + (idx === activeIndex ? " active-item" : "");
+
+        const numText = item.num === 0 ? "0 ур" : `${item.num} ур`;
+        const roomText = item.room ? `каб. ${item.room}` : "без каб.";
+
+        card.innerHTML = `
+          <div class="up-top">
+            <span>${numText}</span>
+            <span>${item.start}</span>
+          </div>
+          <div class="up-name">${item.subject}</div>
+          <div class="up-room">${roomText}</div>
+        `;
+        strip.appendChild(card);
+      });
+    }
+
+    function updateWidget() {
+      const now = new Date();
+      const dayIndex = now.getDay();
+      const hours = now.getHours();
+      const minutes = now.getMinutes();
+      const seconds = now.getSeconds();
+
+      const currentMinutesFloat = hours * 60 + minutes + seconds / 60;
+      const lessons = RAW_SCHEDULE[dayIndex] || [];
+
+      document.getElementById("dayLabel").textContent =
+        `${DAY_NAMES_FULL[dayIndex]} (${DAY_NAMES_SHORT[dayIndex]})`;
+      document.getElementById("clockLabel").textContent =
+        `${pad2(hours)}:${pad2(minutes)}`;
+
+      const statusDot = document.getElementById("statusDot");
+      const stateLabel = document.getElementById("stateLabel");
+      const lessonTitle = document.getElementById("lessonTitle");
+      const lessonTime = document.getElementById("lessonTime");
+      const roomTag = document.getElementById("roomTag");
+      const countdownValue = document.getElementById("countdownValue");
+      const countdownSub = document.getElementById("countdownSub");
+      const progressFill = document.getElementById("progressFill");
+
+      // 1. Текущий урок
+      for (let i = 0; i < lessons.length; i++) {
+        const startM = timeToMinutes(lessons[i].start);
+        const endM = timeToMinutes(lessons[i].end);
+        if (currentMinutesFloat >= startM && currentMinutesFloat < endM) {
+          const lesson = lessons[i];
+          const duration = Math.max(1, endM - startM);
+          const elapsed = currentMinutesFloat - startM;
+          const pct = Math.min(100, Math.max(0, (elapsed / duration) * 100));
+          const remMins = endM - currentMinutesFloat;
+
+          statusDot.className = "status-dot";
+          stateLabel.textContent =
+            lesson.num === 0 ? "Нулевой урок" : `${lesson.num} урок идёт`;
+          lessonTitle.textContent = lesson.subject;
+          lessonTime.textContent = `${lesson.start} – ${lesson.end}`;
+
+          if (lesson.room) {
+            roomTag.style.display = "inline-block";
+            roomTag.textContent = `Каб. ${lesson.room}`;
+          } else {
+            roomTag.style.display = "none";
+          }
+
+          countdownValue.textContent = formatDurationMinutes(remMins);
+          countdownSub.textContent = "до конца";
+          progressFill.style.width = `${pct.toFixed(1)}%`;
+
+          renderUpcoming(lessons.slice(i + 1), -1);
+          return;
+        }
+      }
+
+      // 2. Перемена или ожидание начала первого урока
+      for (let i = 0; i < lessons.length; i++) {
+        const startM = timeToMinutes(lessons[i].start);
+        if (currentMinutesFloat < startM) {
+          const prevEndM = i > 0 ? timeToMinutes(lessons[i - 1].end) : null;
+          const isBreak = prevEndM !== null && currentMinutesFloat >= prevEndM;
+          const waitMins = startM - currentMinutesFloat;
+
+          let pct = 0;
+          if (isBreak) {
+            const breakTotal = Math.max(1, startM - prevEndM);
+            pct = Math.min(100, Math.max(0, ((currentMinutesFloat - prevEndM) / breakTotal) * 100));
+          }
+
+          statusDot.className = isBreak ? "status-dot break-mode" : "status-dot idle-mode";
+          stateLabel.textContent = isBreak ? "Перемена" : "До начала уроков";
+          lessonTitle.textContent = lessons[i].subject;
+          lessonTime.textContent = `${lessons[i].start} – ${lessons[i].end}`;
+
+          if (lessons[i].room) {
+            roomTag.style.display = "inline-block";
+            roomTag.textContent = `Каб. ${lessons[i].room}`;
+          } else {
+            roomTag.style.display = "none";
+          }
+
+          countdownValue.textContent = formatDurationMinutes(waitMins);
+          countdownSub.textContent = isBreak ? "до звонка" : "до старта";
+          progressFill.style.width = `${pct.toFixed(1)}%`;
+
+          renderUpcoming(lessons.slice(i), 0);
+          return;
+        }
+      }
+
+      // 3. Уроки закончились или выходной
+      const nextDayPack = getNextSchoolDayLessons(dayIndex);
+      const nextFirst = nextDayPack.lessons[0];
+
+      statusDot.className = "status-dot idle-mode";
+      stateLabel.textContent = lessons.length > 0 ? "Уроки закончились" : "Выходной";
+      lessonTitle.textContent = nextFirst ? `Далее: ${nextFirst.subject}` : "Свободно";
+      lessonTime.textContent = nextFirst
+        ? `${DAY_NAMES_SHORT[nextDayPack.dayIndex]} с ${nextFirst.start}`
+        : "Нет уроков";
+
+      roomTag.style.display = "none";
+      countdownValue.textContent = nextFirst ? nextFirst.start : "—";
+      countdownSub.textContent = nextFirst ? DAY_NAMES_SHORT[nextDayPack.dayIndex] : "";
+      progressFill.style.width = "100%";
+
+      renderUpcoming(nextDayPack.lessons, -1);
+    }
+
+    updateWidget();
+    setInterval(updateWidget, 1000);
+  </script>
+</body>
+</html>
